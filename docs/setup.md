@@ -700,6 +700,8 @@ A successful connection returns `connection_ok: 1`. Inspect `~/mcp-audit-postgre
 tail -n 5 ~/mcp-audit-postgres.jsonl
 ```
 
+After the connection check, use the [synthetic PostgreSQL test row](https://januscope.com/guides/mcp-security-proxy/#redaction-heading) on a read-only test connection to verify that the response masks the email and keeps the order ID visible.
+
 ### PostgreSQL with Claude Code
 
 Use `.mcp.json` at the project root. Claude Code expands `${DATABASE_URI}` from the environment in which it starts. Set it to your read-only database connection string before starting Claude Code; do not commit the actual credential. Start a new Claude Code session and enable the project server when prompted. See [Claude Code's MCP configuration](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcpjson) and [project configuration and trust](https://code.claude.com/docs/en/mcp#project-scope).
@@ -731,6 +733,17 @@ Use `.vscode/mcp.json`. VS Code uses `servers` and `${env:NAME}` syntax, so a Cl
     }
   }
 }
+```
+
+### PostgreSQL with Codex
+
+Use `~/.codex/config.toml` or a trusted project's `.codex/config.toml`. If you already have a PostgreSQL entry, update its `command` and `args` and keep its server name, credentials, and other settings. When `DATABASE_URI` comes from the environment that starts Codex, add it to `env_vars` alongside any existing entries. See [Codex's MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
+
+```toml
+[mcp_servers.postgres]
+command = "npx"
+args = ["-y", "januscope", "--config", "postgres-crystaldba"]
+env_vars = ["DATABASE_URI"]
 ```
 
 ## Historical benchmarks
