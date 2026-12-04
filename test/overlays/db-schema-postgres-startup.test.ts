@@ -36,16 +36,17 @@ describe("PostgreSQL schema startup parameters", () => {
   });
 
   it.each([true, false])(
-    "only allows the declared native client without JavaScript startup parameters (native=%s)",
+    "checks the client when pg has no native module export (native=%s)",
     async (native) => {
       const connect = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
       const Client = class {
+        native = native ? { connect: vi.fn() } : undefined;
         connect = connect;
         query = vi.fn().mockResolvedValue({ rows: [] });
         end = vi.fn().mockResolvedValue(undefined);
       };
       vi.doMock("pg", () => ({
-        default: { Client, native: native ? { Client } : null },
+        default: { Client },
       }));
 
       const snapshot = postgresDriver.introspect(uri, {});

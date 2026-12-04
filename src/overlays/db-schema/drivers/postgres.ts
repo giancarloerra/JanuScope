@@ -12,6 +12,7 @@ import type { Driver, IntrospectOptions, SchemaSnapshot, TableInfo } from "../ty
 
 interface PgClient {
   getStartupConf?: () => Record<string, unknown>;
+  native?: { connect: unknown };
   connect: () => Promise<void>;
   query: <T = unknown>(text: string, params?: unknown[]) => Promise<{ rows: T[] }>;
   end: () => Promise<void>;
@@ -23,7 +24,6 @@ interface PgClientConstructor {
 
 interface PgModule {
   Client: PgClientConstructor;
-  native?: { Client: PgClientConstructor } | null;
 }
 
 export const postgresDriver: Driver = {
@@ -32,8 +32,9 @@ export const postgresDriver: Driver = {
     const client = new pg.Client({ connectionString });
     const startup = client.getStartupConf?.();
     if (startup === undefined) {
-      // Only the native client bypasses pg's JavaScript startup serializer.
-      if (pg.native?.Client !== pg.Client) {
+      // Older pg versions omit the module's native export when native mode is forced.
+      // The selected native client still has a libpq connector instead of a JS serializer.
+      if (typeof client.native?.connect !== "function") {
         throw new Error("postgres: cannot validate startup parameters for this pg client");
       }
     } else if (
