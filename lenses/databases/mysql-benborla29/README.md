@@ -54,6 +54,7 @@ Notes:
 
 - This lens assumes the MCP reads its connection from env vars (its default). If you've wrapped it differently, adapt `target.env`.
 - `dbSchema.connectionString` rebuilds a `mysql://` URL from the same env vars so the schema introspector can connect directly — it does not share the MCP's connection.
+- If this MySQL connection relied on automatic RSA public-key retrieval, follow the [MySQL connection security instructions](../../../docs/setup.md#mysql-connection-security) for the schema introspector.
 
 ## Usage
 

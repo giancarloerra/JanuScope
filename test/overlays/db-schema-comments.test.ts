@@ -18,10 +18,15 @@ const adapters = vi.hoisted(() => ({
 }));
 
 vi.mock("pg", () => ({
-  Client: class {
-    connect = adapters.pgConnect;
-    query = adapters.pgQuery;
-    end = adapters.pgEnd;
+  default: {
+    Client: class {
+      getStartupConf() {
+        return { user: "fixture", database: "example" };
+      }
+      connect = adapters.pgConnect;
+      query = adapters.pgQuery;
+      end = adapters.pgEnd;
+    },
   },
 }));
 
