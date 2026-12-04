@@ -85,7 +85,7 @@
   },
   "optionalDependencies": {
     "better-sqlite3": "^12.9.0",
-    "mysql2": "^3.22.3",
+    "mysql2": "^3.26.1",
     "pg": "^8.13.0"
   },
   "devDependencies": {

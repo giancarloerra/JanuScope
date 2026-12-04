@@ -11,6 +11,8 @@
 import type { Driver, IntrospectOptions, SchemaSnapshot, TableInfo } from "../types.js";
 
 interface PgClient {
+  getStartupConf?: () => Record<string, unknown>;
+  native?: { connect: unknown };
   connect: () => Promise<void>;
   query: <T = unknown>(text: string, params?: unknown[]) => Promise<{ rows: T[] }>;
   end: () => Promise<void>;
@@ -28,6 +30,18 @@ export const postgresDriver: Driver = {
   async introspect(connectionString: string, opts: IntrospectOptions): Promise<SchemaSnapshot> {
     const pg = await loadPg();
     const client = new pg.Client({ connectionString });
+    const startup = client.getStartupConf?.();
+    if (startup === undefined) {
+      // Older pg versions omit the module's native export when native mode is forced.
+      // The selected native client still has a libpq connector instead of a JS serializer.
+      if (typeof client.native?.connect !== "function") {
+        throw new Error("postgres: cannot validate startup parameters for this pg client");
+      }
+    } else if (
+      Object.values(startup).some((value) => typeof value === "string" && value.includes("\0"))
+    ) {
+      throw new Error("postgres: startup parameters must not contain NUL bytes");
+    }
     await client.connect();
 
     // Which schemas to introspect. Defaults to `public` for backwards
@@ -222,7 +236,8 @@ async function fetchForeignKeys(
 
 async function loadPg(): Promise<PgModule> {
   try {
-    return (await import("pg")) as unknown as PgModule;
+    // The default export works for both CommonJS-only pg and its ESM wrapper.
+    return (await import("pg")).default as unknown as PgModule;
   } catch {
     throw new Error(
       "Postgres support requires the optional dependency 'pg'. " +

@@ -345,6 +345,14 @@ A local stdio MCP server communicates using JSON-RPC 2.0. JanuScope is also a pr
 
 JanuScope does not expose a listening port. Its stdio process follows the client connection. Audit logs and opt-in approval fingerprints persist locally; package runners and authentication bridges can maintain their own caches and credentials. See [ARCHITECTURE.md](../ARCHITECTURE.md) for the full picture.
 
+### MySQL connection security
+
+MySQL schema introspection uses the optional `mysql2` driver. If a plain TCP connection relied on automatic RSA public-key retrieval for password authentication, it now needs a trusted configuration. Connections that did not rely on that retrieval do not need a configuration change for this authentication update.
+
+Prefer [certificate-verified TLS](https://sidorares.github.io/node-mysql2/docs/documentation/ssl). In `dbSchema.connectionString`, set the `ssl` query parameter to a URL-encoded JSON object with `rejectUnauthorized: true` and `verifyIdentity: true`. If the server uses a private CA, include its PEM certificate as `ca` in that object.
+
+If TLS is unavailable, set the `serverPublicKey` query parameter to a URL-encoded PEM server public key obtained through a trusted channel. This protects password authentication but does not encrypt the connection. Do not re-enable automatic key retrieval or disable certificate verification.
+
 ### How `dbSchema` and `contextInjection` actually work
 
 These are the two overlays that **add context to the tool descriptions the LLM sees**. The mechanism is the same; what differs is where the text comes from.
